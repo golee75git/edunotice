@@ -21,7 +21,7 @@ using System.Windows.Forms;
 // GitHub 릴리스의 버전만 읽는다. 결재 건수는 보내지 않는다.
 static class AppUpdate
 {
-    public const string Current = "1.0.4";
+    public const string Current = "1.0.5";
     public static string Latest = "";
     public static string Url = "https://github.com/golee75git/edunotice/releases/latest";
     public static string Status = "\uD655\uC778 \uC804";
@@ -453,6 +453,13 @@ sealed class Toast : Form
     long lastLifePaint;
     int H { get { return setting ? HSet : (notice ? HMain + 26 : HMain); } }
 
+    public void OpenSettings()
+    {
+        setting = true;
+        life.Stop();
+        Render();
+    }
+
     public Toast(int approval, int progress, int neis, bool notice)
     {
         a = approval;
@@ -824,7 +831,7 @@ sealed class Toast : Form
     {
         Color gold = Pal.H("E8C48C"), amber = Pal.H("E8A030"), sky = Pal.H("7FB2E5");
         Font tf = Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold);
-        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.4";
+        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.5";
         float tw = 12 + 6 + 7 + Gfx.W(g, title, tf) + 14;
         Gfx.FillCorners(g, Pal.H("1C2840"), 18, 8, tw, 27, 9, 9, 0, 0);
         using (SolidBrush halo = new SolidBrush(Color.FromArgb(46, 232, 160, 48))) g.FillEllipse(halo, 27, 18, 12, 12);
@@ -889,7 +896,7 @@ sealed class Toast : Form
         using (SolidBrush w = new SolidBrush(Pal.H("FFF6EA")))
             g.DrawString("\uACB0", Gfx.F(Gfx.BAT, 11, FontStyle.Bold), w, new RectangleF(-9, -8, 18, 18), Gfx.Center);
         g.Restore(st);
-        float x = Gfx.Mid(g, "\uACB0 \uC7AC \uC54C \uB9BC 1.0.4", Gfx.F(Gfx.BAT, 12), Pal.H("3E3226"), 42, 20);
+        float x = Gfx.Mid(g, "\uACB0 \uC7AC \uC54C \uB9BC 1.0.5", Gfx.F(Gfx.BAT, 12), Pal.H("3E3226"), 42, 20);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.SEG, 10.5f), pal.Muted, x + 10, 20);
 
         RectangleF r1 = new RectangleF(14, 50, 312, 52), r2 = new RectangleF(14, 104, 312, 52);
@@ -1000,7 +1007,7 @@ sealed class Toast : Form
         }
         Color light = Pal.H("F1F8F3");
         using (Pen pen = new Pen(light, 1.5f)) g.DrawEllipse(pen, 24, 17.5f, 9, 9);
-        float x = Gfx.Mid(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.4", Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold), light, 40, 22);
+        float x = Gfx.Mid(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.5", Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold), light, 40, 22);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.SEG, 10.5f), Color.FromArgb(178, 241, 248, 243), x + 8, 22);
 
         RectangleF r1 = new RectangleF(18, 50, 304, 48), r2 = new RectangleF(18, 104, 304, 48);
@@ -1073,7 +1080,7 @@ sealed class Toast : Form
         using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(18, 15, 8, 8), Pal.H("7C5CFF"), Pal.H("22C7B5"), 45f))
             g.FillEllipse(b, 18, 15, 8, 8);
         Font tf = Gfx.F(Gfx.MG, 12, FontStyle.Bold);
-        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.4";
+        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.5";
         float tw = Gfx.Spaced(g, title, tf, null, 0, 0, 3, false);
         float x;
         using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(33, 8, tw + 2, 24), Pal.H("C9BEFF"), Pal.H("8DF0E0"), 0f))
@@ -1188,7 +1195,7 @@ sealed class Toast : Form
         using (SolidBrush b = new SolidBrush(a > 0 ? red : Pal.H("5A5A55"))) g.FillEllipse(b, 16, 13, 9, 9);
         float x;
         using (SolidBrush b = new SolidBrush(Pal.H("FAFAF7")))
-            x = Gfx.Spaced(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.4", Gfx.F(Gfx.MG, 12, FontStyle.Bold), b, 33, 17, 1.5f, true);
+            x = Gfx.Spaced(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.5", Gfx.F(Gfx.MG, 12, FontStyle.Bold), b, 33, 17, 1.5f, true);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.BAHNR, 10.5f), Color.FromArgb(140, 250, 250, 247), x + 8, 17);
 
         float top = 38, bottom = h - 24;
@@ -1265,7 +1272,7 @@ sealed class Toast : Form
     {
         Color chalk = Color.FromArgb(235, 242, 244, 236);
         Font tf = Gfx.F(Gfx.MG, 13);
-        string title = "\uC624\uB298\uC758 \uACB0\uC7AC 1.0.4";
+        string title = "\uC624\uB298\uC758 \uACB0\uC7AC 1.0.5";
         float tw = Gfx.W(g, title, tf);
         RectangleF box = new RectangleF(16, 10, tw + 20, 24);
         GraphicsState st = g.Save();
@@ -1639,9 +1646,6 @@ sealed class Program
     static string showText = "";
     static System.Windows.Forms.Timer waitTimer;
     static System.Windows.Forms.Timer autoTimer;
-    static ToolStripMenuItem item3;
-    static ToolStripMenuItem item5;
-    static ToolStripMenuItem item10;
     static TitleMenuItem titleItem;
 
     [STAThread]
@@ -1663,13 +1667,12 @@ sealed class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
-        item3 = MakeItem("3\uBD84", 3);
-        item5 = MakeItem("5\uBD84", 5);
-        item10 = MakeItem("10\uBD84", 10);
         titleItem = new TitleMenuItem();
         titleItem.Click += delegate { FetchOnce(); };
         ToolStripMenuItem showItem = new ToolStripMenuItem("\uC54C\uB9BC\uD655\uC778");
         showItem.Click += delegate { ShowPreview(); };
+        ToolStripMenuItem setItem = new ToolStripMenuItem("\uC124\uC815");
+        setItem.Click += delegate { ShowSettings(); };
         ToolStripMenuItem exitItem = new ToolStripMenuItem("\uC885\uB8CC");
         exitItem.Click += delegate { ExitTray(); };
 
@@ -1677,12 +1680,9 @@ sealed class Program
         menu.Renderer = new MenuRenderer();
         menu.Items.Add(titleItem);
         menu.Items.Add(showItem);
-        menu.Items.Add(item3);
-        menu.Items.Add(item5);
-        menu.Items.Add(item10);
+        menu.Items.Add(setItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(exitItem);
-        UpdateChecks();
 
         notifyIcon = new NotifyIcon();
         notifyIcon.Icon = LoadIcon();
@@ -1717,21 +1717,8 @@ sealed class Program
         notifyIcon.Dispose();
     }
 
-    static ToolStripMenuItem MakeItem(string label, int value)
-    {
-        ToolStripMenuItem item = new ToolStripMenuItem(label);
-        item.Click += delegate
-        {
-            Cfg.Minutes = value;
-            Cfg.Save(true);
-            MinutesChanged();
-        };
-        return item;
-    }
-
     public static void MinutesChanged()
     {
-        UpdateChecks();
         if (notifyIcon != null) notifyIcon.Text = Tip();
     }
 
@@ -1761,6 +1748,13 @@ sealed class Program
         {
         }
         ShowText(text, false);
+    }
+
+    static void ShowSettings()
+    {
+        ShowPreview();
+        Toast form = preview as Toast;
+        if (form != null) form.OpenSettings();
     }
 
     static void FetchOnce()
@@ -1947,13 +1941,6 @@ sealed class Program
             progress = int.Parse(edufine.Groups[2].Value);
         }
         if (neis.Success) neisCount = int.Parse(neis.Groups[1].Value);
-    }
-
-    static void UpdateChecks()
-    {
-        item3.Checked = Cfg.Minutes == 3;
-        item5.Checked = Cfg.Minutes == 5;
-        item10.Checked = Cfg.Minutes == 10;
     }
 
     static string Tip()
