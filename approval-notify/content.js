@@ -15,9 +15,14 @@
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  // 글자 사이 띄어쓰기("결재 (긴급)", "문서 진행")와 숫자 앞의 콜론("결재(긴급) : 3")도 허용한다.
+  function labelPattern(label) {
+    return [...label.replace(/\s+/g, "")].map(escapeRegExp).join("[\\s\\u00a0]*");
+  }
+
   function readCount(text, field) {
     const pattern = new RegExp(
-      escapeRegExp(field.label) + "(?:\\s|\\u00a0){0,20}(\\d{1,5})"
+      labelPattern(field.label) + "[\\s\\u00a0:：]{0,20}(\\d{1,5})"
     );
     const match = text.match(pattern);
     if (!match) return null;
@@ -75,6 +80,8 @@
   }
 
   const SETTINGS_KEY = "approvalNotifySettings";
+  // 이 문서가 열린 시각. 스크립트를 다시 넣어도 같은 문서면 값이 같다.
+  const LOADED_AT = Math.round(performance.timeOrigin || 0);
   let timer = 0;
   let interval = 0;
   let refreshPoll = 0;
@@ -110,6 +117,7 @@
       chrome.runtime.sendMessage({
         type: "approval-counts",
         counts,
+        loadedAt: LOADED_AT,
         periodic: periodic === true
       }).catch(() => {});
     } catch (_) {
@@ -144,6 +152,7 @@
         chrome.runtime.sendMessage({
           type: "approval-counts",
           counts,
+          loadedAt: LOADED_AT,
           refresh: true
         }).catch(() => {});
       }).catch(() => {});

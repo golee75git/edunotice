@@ -1,6 +1,6 @@
 ﻿#define ExtensionId "dkdlpejfiooffmfmdpfnikhlklkllngd"
 #define UpdateUrl "http://127.0.0.1:47331/update.xml"
-#define MyAppVersion "1.0.7"
+#define MyAppVersion "1.0.8"
 
 [Setup]
 AppId={{B9F1E9B2-6C9B-4C7A-9B0E-1E6F7C9A1234}
@@ -12,7 +12,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 CloseApplications=no
 OutputDir=dist
-OutputBaseFilename=ApprovalNotifySetup 1.0.7
+OutputBaseFilename=ApprovalNotifySetup 1.0.8
 SetupIconFile=installer.ico
 UninstallDisplayIcon={app}\installer.ico
 Compression=lzma2

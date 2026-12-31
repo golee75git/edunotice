@@ -21,7 +21,7 @@ using System.Windows.Forms;
 // GitHub 릴리스의 버전만 읽는다. 결재 건수는 보내지 않는다.
 static class AppUpdate
 {
-    public const string Current = "1.0.7";
+    public const string Current = "1.0.8";
     public static string Latest = "";
     public static string Url = "https://github.com/golee75git/edunotice/releases/latest";
     public static string Status = "\uD655\uC778 \uC804";
@@ -956,7 +956,7 @@ sealed class Toast : Form
     {
         Color gold = Pal.H("E8C48C"), amber = Pal.H("E8A030"), sky = Pal.H("7FB2E5");
         Font tf = Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold);
-        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.7";
+        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.8";
         float tw = 12 + 6 + 7 + Gfx.W(g, title, tf) + 14;
         Gfx.FillCorners(g, Pal.H("1C2840"), 18, 8, tw, 27, 9, 9, 0, 0);
         using (SolidBrush halo = new SolidBrush(Color.FromArgb(46, 232, 160, 48))) g.FillEllipse(halo, 27, 18, 12, 12);
@@ -1021,7 +1021,7 @@ sealed class Toast : Form
         using (SolidBrush w = new SolidBrush(Pal.H("FFF6EA")))
             g.DrawString("\uACB0", Gfx.F(Gfx.BAT, 11, FontStyle.Bold), w, new RectangleF(-9, -8, 18, 18), Gfx.Center);
         g.Restore(st);
-        float x = Gfx.Mid(g, "\uACB0 \uC7AC \uC54C \uB9BC 1.0.7", Gfx.F(Gfx.BAT, 12), Pal.H("3E3226"), 42, 20);
+        float x = Gfx.Mid(g, "\uACB0 \uC7AC \uC54C \uB9BC 1.0.8", Gfx.F(Gfx.BAT, 12), Pal.H("3E3226"), 42, 20);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.SEG, 10.5f), pal.Muted, x + 10, 20);
 
         RectangleF r1 = new RectangleF(14, 50, 312, 52), r2 = new RectangleF(14, 104, 312, 52);
@@ -1132,7 +1132,7 @@ sealed class Toast : Form
         }
         Color light = Pal.H("F1F8F3");
         using (Pen pen = new Pen(light, 1.5f)) g.DrawEllipse(pen, 24, 17.5f, 9, 9);
-        float x = Gfx.Mid(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.7", Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold), light, 40, 22);
+        float x = Gfx.Mid(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.8", Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold), light, 40, 22);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.SEG, 10.5f), Color.FromArgb(178, 241, 248, 243), x + 8, 22);
 
         RectangleF r1 = new RectangleF(18, 50, 304, 48), r2 = new RectangleF(18, 104, 304, 48);
@@ -1205,7 +1205,7 @@ sealed class Toast : Form
         using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(18, 15, 8, 8), Pal.H("7C5CFF"), Pal.H("22C7B5"), 45f))
             g.FillEllipse(b, 18, 15, 8, 8);
         Font tf = Gfx.F(Gfx.MG, 12, FontStyle.Bold);
-        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.7";
+        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.8";
         float tw = Gfx.Spaced(g, title, tf, null, 0, 0, 3, false);
         float x;
         using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(33, 8, tw + 2, 24), Pal.H("C9BEFF"), Pal.H("8DF0E0"), 0f))
@@ -1320,7 +1320,7 @@ sealed class Toast : Form
         using (SolidBrush b = new SolidBrush(a > 0 ? red : Pal.H("5A5A55"))) g.FillEllipse(b, 16, 13, 9, 9);
         float x;
         using (SolidBrush b = new SolidBrush(Pal.H("FAFAF7")))
-            x = Gfx.Spaced(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.7", Gfx.F(Gfx.MG, 12, FontStyle.Bold), b, 33, 17, 1.5f, true);
+            x = Gfx.Spaced(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.8", Gfx.F(Gfx.MG, 12, FontStyle.Bold), b, 33, 17, 1.5f, true);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.BAHNR, 10.5f), Color.FromArgb(140, 250, 250, 247), x + 8, 17);
 
         float top = 38, bottom = h - 24;
@@ -1397,7 +1397,7 @@ sealed class Toast : Form
     {
         Color chalk = Color.FromArgb(235, 242, 244, 236);
         Font tf = Gfx.F(Gfx.MG, 13);
-        string title = "\uC624\uB298\uC758 \uACB0\uC7AC 1.0.7";
+        string title = "\uC624\uB298\uC758 \uACB0\uC7AC 1.0.8";
         float tw = Gfx.W(g, title, tf);
         RectangleF box = new RectangleF(16, 10, tw + 20, 24);
         GraphicsState st = g.Save();

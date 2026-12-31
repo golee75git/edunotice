@@ -16,7 +16,32 @@ const ALLOWED_KEYS = new Set([
   "edufineProgress"
 ]);
 
-const tabs = new Map();
+const EDUFINE_KEYS = ["edufineApproval", "edufineProgress"];
+const STATE_KEY = "approvalFrameState";
+
+// 화면(프레임)마다 따로 기록한다. 키는 "탭ID:프레임ID".
+// since[key]는 그 화면의 값이 마지막으로 "바뀐" 시각이다. 같은 숫자를 다시 보내면 그대로 둔다.
+const frames = new Map();
+// K-에듀파인 화면이 마지막으로 읽은 값. 에듀파인 창을 닫아도 남아 있다가,
+// 업무포털 값이 그 뒤에 실제로 바뀌었을 때(새로고침 등)만 업무포털 값에 자리를 내준다.
+let sticky = {};
+
+const ready = (async () => {
+  try {
+    const stored = await chrome.storage.session.get(STATE_KEY);
+    const state = stored[STATE_KEY];
+    if (state && Array.isArray(state.frames)) {
+      for (const [id, entry] of state.frames) frames.set(id, entry);
+    }
+    if (state && state.sticky && typeof state.sticky === "object") sticky = state.sticky;
+  } catch (_) {}
+})();
+
+function saveState() {
+  try {
+    chrome.storage.session.set({ [STATE_KEY]: { frames: [...frames], sticky } }).catch(() => {});
+  } catch (_) {}
+}
 
 function cleanCounts(input) {
   if (!input || typeof input !== "object") return null;
@@ -45,23 +70,42 @@ function kindOf(host) {
   return "";
 }
 
+// kind 화면들 가운데 key 값을 가진 것을 고른다. order는 비교할 시각("at" 또는 "since").
+function newestOf(key, kind, order) {
+  let best = null;
+  let bestAt = -1;
+  for (const entry of frames.values()) {
+    if (entry.kind !== kind || entry.counts[key] == null) continue;
+    const at = order === "since" ? (entry.since[key] || 0) : entry.at;
+    if (at > bestAt) {
+      best = entry;
+      bestAt = at;
+    }
+  }
+  return best ? { value: best.counts[key], at: bestAt } : null;
+}
+
 function pickKey(key, kinds) {
   for (const kind of kinds) {
-    let best = null;
-    for (const entry of tabs.values()) {
-      if (entry.kind !== kind) continue;
-      if (entry.counts[key] == null) continue;
-      if (!best || entry.at > best.at) best = entry;
-    }
-    if (best) return best.counts[key];
+    const found = newestOf(key, kind, "at");
+    if (found) return found.value;
   }
   return undefined;
 }
 
+function pickEdufineKey(key) {
+  const live = newestOf(key, "edufine", "at");
+  if (live) return live.value;
+  const portal = newestOf(key, "portal", "since");
+  const kept = sticky[key];
+  if (kept && (!portal || kept.at >= portal.at)) return kept.value;
+  return portal ? portal.value : undefined;
+}
+
 function mergedCounts() {
   const counts = {};
-  const approval = pickKey("edufineApproval", ["edufine", "portal"]);
-  const progress = pickKey("edufineProgress", ["edufine", "portal"]);
+  const approval = pickEdufineKey("edufineApproval");
+  const progress = pickEdufineKey("edufineProgress");
   const pending = pickKey("neisPending", ["neis", "portal"]);
   const internal = pickKey("eduApproval", ["portal"]);
   if (approval != null) counts.edufineApproval = approval;
@@ -226,6 +270,7 @@ async function readOpenTabs() {
 
 async function publish(force, periodic) {
   if (!(await notificationsEnabled())) return;
+  await ready;
   const counts = mergedCounts();
   const message = messageOf(counts) || "표시할 결재 건수가 없습니다.";
   const signature = signatureOf(counts);
@@ -252,14 +297,28 @@ async function handleCounts(message, sender) {
   if (!Number.isInteger(tabId)) return;
   const counts = cleanCounts(message.counts);
   if (!counts) return;
+  const kind = kindOf(hostOf(sender));
+  if (!kind) return;
+  await ready;
   const frameId = Number.isInteger(sender.frameId) ? sender.frameId : 0;
-  const current = tabs.get(tabId) || { counts: {}, at: 0, kind: "" };
-  const kind = kindOf(hostOf(sender)) || current.kind;
-  tabs.set(tabId, {
-    counts: { ...current.counts, ...counts },
-    at: Date.now() + frameId / 1000,
-    kind
-  });
+  const id = `${tabId}:${frameId}`;
+  const now = Date.now();
+  let entry = frames.get(id);
+  // 같은 프레임이 다른 사이트로 넘어갔으면 이전 사이트의 숫자는 버린다.
+  if (!entry || entry.kind !== kind) entry = { tabId, kind, counts: {}, since: {}, at: 0, loadedAt: 0 };
+  // 문서가 새로 열렸으면(새로고침·페이지 이동) 서버에서 새로 받은 값이므로 같은 숫자라도 "바뀐 값"으로 본다.
+  // 스크립트만 다시 넣거나 주소 뒤 #만 바뀐 경우는 문서 시작 시각이 같아서 해당하지 않는다.
+  const loadedAt = Number.isFinite(message.loadedAt) ? message.loadedAt : 0;
+  const fresh = loadedAt !== entry.loadedAt;
+  for (const [key, value] of Object.entries(counts)) {
+    if (fresh || entry.counts[key] !== value) entry.since[key] = now;
+    entry.counts[key] = value;
+    if (kind === "edufine" && EDUFINE_KEYS.includes(key)) sticky[key] = { value, at: now };
+  }
+  entry.loadedAt = loadedAt;
+  entry.at = now;
+  frames.set(id, entry);
+  saveState();
   const card = message.refresh === true || message.periodic === true || await woken(tabId);
   if (card) {
     const text = messageOf(mergedCounts()) || "표시할 결재 건수가 없습니다.";
@@ -269,13 +328,26 @@ async function handleCounts(message, sender) {
   publish(false, false);
 }
 
-chrome.tabs.onRemoved.addListener((tabId) => {
-  if (!tabs.delete(tabId)) return;
+async function dropTab(tabId) {
+  await ready;
+  let removed = false;
+  for (const [id, entry] of frames) {
+    if (entry.tabId !== tabId) continue;
+    frames.delete(id);
+    removed = true;
+  }
+  if (!removed) return;
+  saveState();
   publish(false);
+}
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  dropTab(tabId);
 });
 
 chrome.action.onClicked.addListener(async () => {
   if (!(await notificationsEnabled())) return;
+  await ready;
   const message = messageOf(mergedCounts());
   showNotification(message || "표시할 결재 건수가 없습니다.");
 });

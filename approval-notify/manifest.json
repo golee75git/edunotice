@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "결재 건수 알림",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0suSGLyxlmX/5Izu5TREwDtHkcIGQ/YDv/zTAcerZkq3xjHRAQaO1tvcrfrjVUdkxyGHvm14lhZnqOYtgvTXoTzWuMSUa8Mnn/6ApvuSXqiqEg+LOqd4A63vbBDnPEm8qxH9RokRYeKHo9TaeomEQWpJiLFabug7y2Ei5/nanZ4Rs4U30/hbDMzkNiNdkl0sF6cerfBgvQ/ItSyMQmi+tiBArcGIPOQNn7RcV26FZVzFqAnIJGRZjFhMt8mzE0lzSMSkuE3KgdKf5Bj7FPQECUXX+B9BBmQzU4t62FRie6Jr/Qoqjg/8f6bXaqZJ8mUuX8FeFHRDY5u8naB166Ys6wIDAQAB",
   "description": "업무포털, K-에듀파인, 나이스 화면의 결재 건수만 Windows 알림으로 알려 줍니다.",
   "permissions": [
