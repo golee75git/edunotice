@@ -21,11 +21,13 @@ using System.Windows.Forms;
 // GitHub 릴리스의 버전만 읽는다. 결재 건수는 보내지 않는다.
 static class AppUpdate
 {
-    public const string Current = "1.0.6";
+    public const string Current = "1.0.7";
     public static string Latest = "";
     public static string Url = "https://github.com/golee75git/edunotice/releases/latest";
     public static string Status = "\uD655\uC778 \uC804";
     public static bool Newer;
+    public static bool Busy;
+    public static string SetupPath = "";
 
     public static int Compare(string left, string right)
     {
@@ -64,15 +66,89 @@ static class AppUpdate
                     Latest = tag.Groups[1].Value;
                     Newer = Compare(Latest, Current) > 0;
                     if (exe.Success) Url = exe.Groups[1].Value.Replace("\\/", "/");
-                    Status = Newer ? "\uC0C8 \uBC84\uC804 " + Latest : "\uCD5C\uC2E0 " + Current;
+                    if (!Busy) Status = Newer ? "\uC0C8 \uBC84\uC804 " + Latest : "\uCD5C\uC2E0 " + Current;
                 }
-                else Status = "\uD655\uC778\uD558\uC9C0 \uBABB\uD568";
+                else if (!Busy) Status = "\uD655\uC778\uD558\uC9C0 \uBABB\uD568";
             }
             catch
             {
-                Newer = false;
-                Status = "\uD655\uC778\uD558\uC9C0 \uBABB\uD568";
+                if (!Busy)
+                {
+                    Newer = false;
+                    Status = "\uD655\uC778\uD558\uC9C0 \uBABB\uD568";
+                }
             }
+            if (done != null) done();
+        });
+    }
+
+    public static bool Allowed(string url)
+    {
+        Uri uri;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out uri)) return false;
+        if (uri.Scheme != Uri.UriSchemeHttps) return false;
+        if (!string.Equals(uri.Host, "github.com", StringComparison.OrdinalIgnoreCase)) return false;
+        string path = uri.AbsolutePath;
+        return path.StartsWith("/golee75git/edunotice/releases/download/", StringComparison.OrdinalIgnoreCase)
+            && path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public static void Fetch(Action done)
+    {
+        if (Busy)
+        {
+            if (done != null) done();
+            return;
+        }
+        Busy = true;
+        SetupPath = "";
+        Status = "\uBC1B\uB294 \uC911";
+        ThreadPool.QueueUserWorkItem(delegate
+        {
+            string part = "";
+            try
+            {
+                if (!Newer || !Allowed(Url)) throw new InvalidOperationException();
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                string dir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ApprovalNotify");
+                Directory.CreateDirectory(dir);
+                string path = Path.Combine(dir, "ApprovalNotifySetup-" + Latest + ".exe");
+                part = path + ".part";
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(Url);
+                req.UserAgent = "ApprovalNotify";
+                req.Timeout = 60000;
+                req.ReadWriteTimeout = 60000;
+                req.AllowAutoRedirect = true;
+                using (HttpWebResponse res = (HttpWebResponse)req.GetResponse())
+                using (Stream input = res.GetResponseStream())
+                using (FileStream output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    byte[] buf = new byte[8192];
+                    int n;
+                    while ((n = input.Read(buf, 0, buf.Length)) > 0) output.Write(buf, 0, n);
+                }
+                FileInfo info = new FileInfo(part);
+                if (!info.Exists || info.Length < 64) throw new InvalidOperationException();
+                using (FileStream check = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    if (check.ReadByte() != 'M' || check.ReadByte() != 'Z') throw new InvalidOperationException();
+                }
+                if (File.Exists(path)) File.Delete(path);
+                File.Move(part, path);
+                part = "";
+                SetupPath = path;
+                Status = "\uC124\uCE58 \uCC3D";
+            }
+            catch
+            {
+                SetupPath = "";
+                Status = "\uBC1B\uC9C0 \uBABB\uD568";
+                try { if (part.Length > 0 && File.Exists(part)) File.Delete(part); }
+                catch { }
+            }
+            Busy = false;
             if (done != null) done();
         });
     }
@@ -457,6 +533,8 @@ sealed class Toast : Form
     {
         setting = true;
         life.Stop();
+        if (!AppUpdate.Busy && (AppUpdate.Status == "\uC124\uCE58 \uCC3D" || AppUpdate.Status == "\uBC1B\uB294 \uC911"))
+            AppUpdate.Status = AppUpdate.Newer ? "\uC0C8 \uBC84\uC804 " + AppUpdate.Latest : "\uCD5C\uC2E0 " + AppUpdate.Current;
         Render();
         AppUpdate.Check(RefreshAfterUpdate);
     }
@@ -470,6 +548,36 @@ sealed class Toast : Form
             return;
         }
         Render();
+    }
+
+    public void AfterSetupDownload()
+    {
+        if (IsDisposed || !IsHandleCreated) return;
+        if (InvokeRequired)
+        {
+            BeginInvoke(new Action(AfterSetupDownload));
+            return;
+        }
+        Render();
+        if (string.IsNullOrEmpty(AppUpdate.SetupPath)) return;
+        try
+        {
+            ProcessStartInfo start = new ProcessStartInfo(AppUpdate.SetupPath);
+            start.UseShellExecute = true;
+            Process setup = Process.Start(start);
+            if (setup == null) return;
+            setup.EnableRaisingEvents = true;
+            setup.Exited += delegate
+            {
+                AppUpdate.SetupPath = "";
+                AppUpdate.Check(RefreshAfterUpdate);
+            };
+        }
+        catch
+        {
+            AppUpdate.Status = "\uBC1B\uC9C0 \uBABB\uD568";
+            Render();
+        }
     }
 
     public Toast(int approval, int progress, int neis, bool notice)
@@ -619,20 +727,25 @@ sealed class Toast : Form
         else if (id == "zero") Cfg.Zero = !Cfg.Zero;
         else if (id == "update")
         {
-            if (AppUpdate.Newer) Open(AppUpdate.Url);
-            else
+            if (AppUpdate.Busy) return;
+            if (AppUpdate.Newer)
             {
-                AppUpdate.Status = "\uD655\uC778 \uC911";
                 hoverIndex = -1;
                 Render();
-                AppUpdate.Check(RefreshAfterUpdate);
+                AppUpdate.Fetch(AfterSetupDownload);
                 return;
             }
+            AppUpdate.Status = "\uD655\uC778 \uC911";
             hoverIndex = -1;
             Render();
+            AppUpdate.Check(RefreshAfterUpdate);
             return;
         }
-        else if (id == "notice") { Open(AppUpdate.Url); return; }
+        else if (id == "notice")
+        {
+            if (!AppUpdate.Busy) AppUpdate.Fetch(AfterSetupDownload);
+            return;
+        }
         Cfg.Save(true);
         hoverIndex = -1;
         Render();
@@ -843,7 +956,7 @@ sealed class Toast : Form
     {
         Color gold = Pal.H("E8C48C"), amber = Pal.H("E8A030"), sky = Pal.H("7FB2E5");
         Font tf = Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold);
-        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.6";
+        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.7";
         float tw = 12 + 6 + 7 + Gfx.W(g, title, tf) + 14;
         Gfx.FillCorners(g, Pal.H("1C2840"), 18, 8, tw, 27, 9, 9, 0, 0);
         using (SolidBrush halo = new SolidBrush(Color.FromArgb(46, 232, 160, 48))) g.FillEllipse(halo, 27, 18, 12, 12);
@@ -908,7 +1021,7 @@ sealed class Toast : Form
         using (SolidBrush w = new SolidBrush(Pal.H("FFF6EA")))
             g.DrawString("\uACB0", Gfx.F(Gfx.BAT, 11, FontStyle.Bold), w, new RectangleF(-9, -8, 18, 18), Gfx.Center);
         g.Restore(st);
-        float x = Gfx.Mid(g, "\uACB0 \uC7AC \uC54C \uB9BC 1.0.6", Gfx.F(Gfx.BAT, 12), Pal.H("3E3226"), 42, 20);
+        float x = Gfx.Mid(g, "\uACB0 \uC7AC \uC54C \uB9BC 1.0.7", Gfx.F(Gfx.BAT, 12), Pal.H("3E3226"), 42, 20);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.SEG, 10.5f), pal.Muted, x + 10, 20);
 
         RectangleF r1 = new RectangleF(14, 50, 312, 52), r2 = new RectangleF(14, 104, 312, 52);
@@ -1019,7 +1132,7 @@ sealed class Toast : Form
         }
         Color light = Pal.H("F1F8F3");
         using (Pen pen = new Pen(light, 1.5f)) g.DrawEllipse(pen, 24, 17.5f, 9, 9);
-        float x = Gfx.Mid(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.6", Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold), light, 40, 22);
+        float x = Gfx.Mid(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.7", Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold), light, 40, 22);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.SEG, 10.5f), Color.FromArgb(178, 241, 248, 243), x + 8, 22);
 
         RectangleF r1 = new RectangleF(18, 50, 304, 48), r2 = new RectangleF(18, 104, 304, 48);
@@ -1092,7 +1205,7 @@ sealed class Toast : Form
         using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(18, 15, 8, 8), Pal.H("7C5CFF"), Pal.H("22C7B5"), 45f))
             g.FillEllipse(b, 18, 15, 8, 8);
         Font tf = Gfx.F(Gfx.MG, 12, FontStyle.Bold);
-        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.6";
+        string title = "\uACB0\uC7AC\uC54C\uB9BC 1.0.7";
         float tw = Gfx.Spaced(g, title, tf, null, 0, 0, 3, false);
         float x;
         using (LinearGradientBrush b = new LinearGradientBrush(new RectangleF(33, 8, tw + 2, 24), Pal.H("C9BEFF"), Pal.H("8DF0E0"), 0f))
@@ -1207,7 +1320,7 @@ sealed class Toast : Form
         using (SolidBrush b = new SolidBrush(a > 0 ? red : Pal.H("5A5A55"))) g.FillEllipse(b, 16, 13, 9, 9);
         float x;
         using (SolidBrush b = new SolidBrush(Pal.H("FAFAF7")))
-            x = Gfx.Spaced(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.6", Gfx.F(Gfx.MG, 12, FontStyle.Bold), b, 33, 17, 1.5f, true);
+            x = Gfx.Spaced(g, "\uACB0\uC7AC\uC54C\uB9BC 1.0.7", Gfx.F(Gfx.MG, 12, FontStyle.Bold), b, 33, 17, 1.5f, true);
         if (Cfg.Stamp) Gfx.Mid(g, stamp, Gfx.F(Gfx.BAHNR, 10.5f), Color.FromArgb(140, 250, 250, 247), x + 8, 17);
 
         float top = 38, bottom = h - 24;
@@ -1284,7 +1397,7 @@ sealed class Toast : Form
     {
         Color chalk = Color.FromArgb(235, 242, 244, 236);
         Font tf = Gfx.F(Gfx.MG, 13);
-        string title = "\uC624\uB298\uC758 \uACB0\uC7AC 1.0.6";
+        string title = "\uC624\uB298\uC758 \uACB0\uC7AC 1.0.7";
         float tw = Gfx.W(g, title, tf);
         RectangleF box = new RectangleF(16, 10, tw + 20, 24);
         GraphicsState st = g.Save();
@@ -1456,7 +1569,7 @@ sealed class Toast : Form
         Gfx.Mid(g, "\uC5C5\uB370\uC774\uD2B8", Gfx.F(Gfx.MG, 12), pal.Muted, pal.Pad, uy);
         Color updateFg = AppUpdate.Newer ? pal.Accent : pal.Fg;
         Gfx.Mid(g, AppUpdate.Status, Gfx.F(Gfx.MG, 11, AppUpdate.Newer ? FontStyle.Bold : FontStyle.Regular), updateFg, pal.Pad + 86, uy);
-        string action = AppUpdate.Newer ? "\uBC1B\uAE30" : "\uD655\uC778";
+        string action = AppUpdate.Busy ? "\uBC1B\uB294 \uC911" : (AppUpdate.Newer ? "\uBC1B\uAE30" : "\uD655\uC778");
         Font uf = Gfx.F(Gfx.MG, 11.5f, FontStyle.Bold);
         RectangleF ub = new RectangleF(CW - pal.Pad - Gfx.W(g, action, uf) - 18, uy - 11, Gfx.W(g, action, uf) + 18, 22);
         AccentFill(g, pal, ub, Math.Min(pal.R, 11));

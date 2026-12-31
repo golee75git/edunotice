@@ -29,12 +29,45 @@ function cleanCounts(input) {
   return Object.keys(counts).length ? counts : null;
 }
 
-function mergedCounts() {
-  const ranked = [...tabs.values()].sort((a, b) => a.at - b.at);
-  const counts = {};
-  for (const entry of ranked) {
-    Object.assign(counts, entry.counts);
+function hostOf(sender) {
+  const raw = (sender && sender.url) || (sender && sender.tab && sender.tab.url) || "";
+  try {
+    return new URL(raw).hostname;
+  } catch (_) {
+    return "";
   }
+}
+
+function kindOf(host) {
+  if (host === "klef.gwe.go.kr" || host.endsWith(".klef.go.kr") || host.endsWith(".klef.gwe.go.kr")) return "edufine";
+  if (host === "neis.go.kr" || host.endsWith(".neis.go.kr")) return "neis";
+  if (host === "eduptl.kr" || host.endsWith(".eduptl.kr")) return "portal";
+  return "";
+}
+
+function pickKey(key, kinds) {
+  for (const kind of kinds) {
+    let best = null;
+    for (const entry of tabs.values()) {
+      if (entry.kind !== kind) continue;
+      if (entry.counts[key] == null) continue;
+      if (!best || entry.at > best.at) best = entry;
+    }
+    if (best) return best.counts[key];
+  }
+  return undefined;
+}
+
+function mergedCounts() {
+  const counts = {};
+  const approval = pickKey("edufineApproval", ["edufine", "portal"]);
+  const progress = pickKey("edufineProgress", ["edufine", "portal"]);
+  const pending = pickKey("neisPending", ["neis", "portal"]);
+  const internal = pickKey("eduApproval", ["portal"]);
+  if (approval != null) counts.edufineApproval = approval;
+  if (progress != null) counts.edufineProgress = progress;
+  if (pending != null) counts.neisPending = pending;
+  if (internal != null) counts.eduApproval = internal;
   return counts;
 }
 
@@ -166,7 +199,7 @@ async function readOpenTabs() {
   let found = [];
   try {
     found = await chrome.tabs.query({
-      url: ["https://*.eduptl.kr/*", "https://klef.gwe.go.kr/*", "https://*.klef.go.kr/*"]
+      url: ["https://*.eduptl.kr/*", "https://klef.gwe.go.kr/*", "https://*.klef.go.kr/*", "https://*.neis.go.kr/*"]
     });
   } catch (_) {
     return;
@@ -220,10 +253,12 @@ async function handleCounts(message, sender) {
   const counts = cleanCounts(message.counts);
   if (!counts) return;
   const frameId = Number.isInteger(sender.frameId) ? sender.frameId : 0;
-  const current = tabs.get(tabId) || { counts: {}, at: 0 };
+  const current = tabs.get(tabId) || { counts: {}, at: 0, kind: "" };
+  const kind = kindOf(hostOf(sender)) || current.kind;
   tabs.set(tabId, {
     counts: { ...current.counts, ...counts },
-    at: Date.now() + frameId / 1000
+    at: Date.now() + frameId / 1000,
+    kind
   });
   const card = message.refresh === true || message.periodic === true || await woken(tabId);
   if (card) {
