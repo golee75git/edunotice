@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>결재알리미 스킨 미리보기</title>
+<style>
+  :root { --ui: "Malgun Gothic", "맑은 고딕", "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--ui); background: #ECEEF2; color: #1D2330; }
+  header { padding: 28px 40px 8px; }
+  header h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: -0.3px; }
+  header p { margin: 0; color: #5A6273; font-size: 13.5px; line-height: 1.6; }
+  .controls { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: center;
+    padding: 14px 40px; background: rgba(236,238,242,.92); backdrop-filter: blur(6px); border-bottom: 1px solid #D8DCE3; font-size: 13px; }
+  .controls label { display: flex; align-items: center; gap: 6px; }
+  .controls input[type=number] { width: 58px; padding: 4px 6px; border: 1px solid #C5CAD3; border-radius: 6px; font: inherit; }
+  .controls button { padding: 5px 12px; border: 1px solid #C5CAD3; background: #fff; border-radius: 6px; font: inherit; cursor: pointer; }
+  .controls button.on { background: #1D2330; color: #fff; border-color: #1D2330; }
+  .controls button.primary { background: #2F5BD3; border-color: #2F5BD3; color: #fff; }
+  .seg { display: inline-flex; }
+  .seg button { border-radius: 0; margin-left: -1px; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; }
+  .seg button:last-child { border-radius: 0 6px 6px 0; }
+  h3.sec { margin: 26px 40px 0; font-size: 15px; color: #3A4252; }
+  h3.sec small { font-weight: normal; color: #7A8292; margin-left: 6px; font-size: 12.5px; }
+
+  /* 실제 동작 미리보기 */
+  .live { margin: 12px 40px 0; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 24px rgba(20,30,50,.10); }
+  .live .stage { height: 440px; }
+  body.zoom .live .stage { height: 640px; }
+  .live .stage.top { align-items: flex-start; padding-top: 16px; }
+  .notice { position: absolute; left: 24px; top: 20px; color: rgba(255,255,255,.85); font-size: 13px; line-height: 1.7; max-width: 460px; }
+  body.lightdesk .notice { color: #2A3445; }
+  .notice b { font-weight: bold; }
+  .notice .msg { margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(0,0,0,.25); display: none; }
+  body.lightdesk .notice .msg { background: rgba(255,255,255,.6); }
+  .notice .msg.show { display: inline-block; }
+
+  main { padding: 14px 40px 60px; display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 26px; }
+  .card { background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 6px 24px rgba(20,30,50,.06); position: relative; }
+  .card.picked { box-shadow: 0 0 0 3px #2F5BD3, 0 6px 24px rgba(20,30,50,.10); }
+  .card .badge { position: absolute; top: 12px; left: 12px; z-index: 2; padding: 3px 10px; border-radius: 99px; background: #2F5BD3; color: #fff; font-size: 11.5px; display: none; }
+  .card.picked .badge { display: block; }
+  .stage { position: relative; height: 380px; display: flex; align-items: flex-end; justify-content: flex-end; padding: 16px 16px 56px;
+    background: linear-gradient(135deg, #5B7FA6, #2E4A6E 60%, #1E2F48); overflow: hidden; }
+  body.lightdesk .stage { background: linear-gradient(135deg, #E9EEF5, #C8D3E2); }
+  body.zoom main .stage { height: 580px; }
+  body.zoom .toast { zoom: 1.6; }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: rgba(28,32,40,.82); backdrop-filter: blur(10px);
+    display: flex; align-items: center; justify-content: flex-end; gap: 14px; padding: 0 14px; color: #E8EAEE; font-size: 11px; }
+  body.lightdesk .taskbar { background: rgba(243,244,246,.88); color: #222; }
+  .taskbar .ico { width: 16px; height: 16px; border-radius: 4px; background: #E8A030; cursor: help; }
+  .meta { padding: 16px 20px 18px; }
+  .meta h2 { margin: 0; font-size: 16px; display: flex; align-items: baseline; gap: 8px; }
+  .meta h2 small { font-weight: normal; color: #7A8292; font-size: 12px; }
+  .meta .hdc { margin-top: -4px; padding: 8px 10px; border-radius: 8px; background: #F3F5F9; color: #3A4252; }
+  body.oldhd .meta .hdc { opacity: .45; }
+  .meta p { margin: 6px 0 10px; color: #4A5263; font-size: 13px; line-height: 1.6; }
+  .chips { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 11px; color: #7A8292; }
+  .chip { width: 22px; height: 22px; border-radius: 6px; border: 1px solid rgba(0,0,0,.08); }
+  .tag { margin-left: auto; padding: 2px 8px; border-radius: 99px; background: #F0F2F5; color: #4A5263; }
+
+  /* ---------- 토스트 골격: 기본 340×168, 설정 열면 340×300 (위로 커짐) ---------- */
+  .toast { position: relative; width: 340px; height: 168px; overflow: hidden; flex: none; user-select: none;
+    transition: height .28s cubic-bezier(.2,.8,.2,1), opacity .3s; animation: rise .45s cubic-bezier(.2,.8,.2,1); }
+  .toast.setting { height: 300px; }
+  .toast.gone { opacity: 0; pointer-events: none; }
+  @keyframes rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .toast .vm, .toast .vs { position: absolute; left: 0; right: 0; top: 0; transition: opacity .2s; }
+  .toast .vm { height: 168px; }
+  .toast .vs { height: 300px; opacity: 0; pointer-events: none; }
+  .toast.setting .vm { opacity: 0; pointer-events: none; }
+  .toast.setting .vs { opacity: 1; pointer-events: auto; }
+  .toast .x, .toast .gear { position: absolute; top: 8px; width: 28px; height: 28px; display: grid; place-items: center; cursor: pointer;
+    color: var(--muted); border-radius: 6px; z-index: 3; transition: background .15s, color .15s; }
+  .toast .x { right: 8px; font: 16px "Segoe UI"; }
+  .toast .gear { right: 36px; font: 14px "Segoe UI Symbol", "Segoe UI"; }
+  .toast .x:hover, .toast .gear:hover { background: var(--chip); color: var(--fg); }
+  .toast.setting .gear { color: var(--accent); background: var(--chip); }
+  .toast .hit { cursor: pointer; transition: background .15s; }
+  .toast .stamp { font: 10.5px "Segoe UI", var(--ui); color: var(--muted); margin-left: 8px; letter-spacing: 0; }
+  .toast.nostamp .stamp { display: none; }
+  .toast .life { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); opacity: .8; z-index: 2; }
+  .toast.setting .life, .toast.nolife .life { display: none; }
+
+  /* ---------- 설정 화면 (모든 스킨 공통 구조, 색만 스킨 변수) ---------- */
+  .vs { padding: 12px 16px 0; color: var(--fg); font-size: 12px; }
+  .vs .hd { height: 28px; display: flex; align-items: center; gap: 6px; font-weight: bold; font-size: 12.5px; }
+  .vs .hd .back { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; cursor: pointer; color: var(--muted); font: 16px "Segoe UI"; margin-left: -6px; }
+  .vs .hd .back:hover { background: var(--chip); color: var(--fg); }
+  .vs .skins { display: flex; gap: 6px; margin: 10px 0 10px; }
+  .vs .sw { width: 47px; text-align: center; cursor: pointer; font-size: 10px; color: var(--muted); }
+  .vs .sw i { display: block; height: 28px; border-radius: 7px; margin-bottom: 4px; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+  .vs .sw i::after { content: ""; position: absolute; right: 5px; bottom: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
+  .vs .sw.on { color: var(--fg); font-weight: bold; }
+  .vs .sw.on i { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .vs .rw { display: flex; align-items: center; height: 30px; }
+  .vs .rw > span:first-child { flex: none; width: 86px; color: var(--muted); }
+  .vs .opts { display: flex; gap: 4px; }
+  .vs .opt { padding: 4px 9px; border-radius: var(--r, 6px); background: var(--chip); cursor: pointer; font-size: 11.5px; transition: background .15s; }
+  .vs .opt:hover { filter: brightness(1.08); }
+  .vs .opt.on { background: var(--accent); color: var(--onaccent); font-weight: bold; }
+  .vs .tg { display: block; flex: none; width: 32px !important; height: 18px; border-radius: 9px; background: var(--chip); position: relative; cursor: pointer; transition: background .2s; box-shadow: inset 0 0 0 1px var(--line); }
+  .vs .tg::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: left .2s, background .2s; }
+  .vs .tg.on { background: var(--accent); box-shadow: none; }
+  .vs .tg.on::after { left: 16px; background: var(--onaccent); }
+  .vs .rw .hint { margin-left: 10px; white-space: nowrap; color: var(--muted); font-size: 10.5px; }
+  .vs .sep { height: 1px; background: var(--line); margin: 2px 0 4px; }
+
+  /* 0. 현재 */
+  .s0 { --fg:#F4F1EA; --muted:#8E98AD; --accent:#E8A030; --onaccent:#121C30; --chip:#1C2840; --line:rgba(255,255,255,.08);
+    background: #121C30; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.3); }
+  .s0 .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: #E8A030; z-index: 2; }
+  .s0 .vs { padding-left: 22px; }
+  .s0 .ttl { position: absolute; left: 22px; top: 12px; font-size: 11.5px; color: #E8C48C; }
+  .s0 .tab { position: absolute; left: 18px; width: 304px; height: 50px; background: #1C2840; padding: 6px 12px; }
+  .s0 .tab b { display: block; font-weight: normal; font-size: 11.5px; color: #E8C48C; }
+  .s0 .tab span { display: block; margin-top: 2px; font-size: 13.5px; color: #F4F1EA; }
+  .s0 .hit:hover { background: #243452; }
+
+  /* 1. 한지 · 인장 */
+  .s1 { --fg:#2A2520; --muted:#7B6D5A; --accent:#B8322A; --onaccent:#FFF8EE; --chip:rgba(90,70,40,.08); --line:rgba(90,70,40,.18); --r:4px;
+    border-radius: 6px; color: #2A2520;
+    background:
+      radial-gradient(circle at 18% 30%, rgba(160,130,90,.07) 0 2px, transparent 3px) 0 0/23px 19px,
+      radial-gradient(circle at 70% 60%, rgba(160,130,90,.06) 0 1px, transparent 2px) 0 0/17px 29px,
+      linear-gradient(170deg, #F8F3E8, #EFE6D4);
+    box-shadow: inset 0 0 0 1px rgba(90,70,40,.18), 0 10px 30px rgba(0,0,0,.28); }
+  .s1 .vs .hd { font-family: "Batang", "바탕", serif; letter-spacing: 2px; }
+  .s1 .ttl { position: absolute; left: 20px; top: 14px; font: 12px "Batang", "바탕", serif; letter-spacing: 3px; color: #5B4E3E; }
+  .s1 .ttl::after { content: ""; display: block; width: 26px; height: 1px; background: #B23A2E; margin-top: 6px; }
+  .s1 .row { position: absolute; left: 14px; right: 14px; height: 52px; padding: 0 8px; display: flex; align-items: center; border-radius: 4px; }
+  .s1 .row + .row { border-top: 1px dashed rgba(90,70,40,.25); border-radius: 0 0 4px 4px; }
+  .s1 .row .nm { font: 15px "Batang", "바탕", serif; font-weight: bold; color: #2A2520; width: 104px; }
+  .s1 .row .dt { font-size: 12px; color: #6B5D4B; flex: 1; }
+  .s1 .row .dt em { font-style: normal; color: #2A2520; font-weight: bold; }
+  .s1 .seal { width: 40px; height: 40px; border: 2.5px solid #B8322A; border-radius: 7px; display: grid; place-items: center;
+    color: #B8322A; font: bold 17px "Batang", serif; transform: rotate(-7deg); background: rgba(184,50,42,.06);
+    box-shadow: inset 0 0 0 2px rgba(184,50,42,.12); }
+  .s1 .seal.round { border-radius: 50%; transform: rotate(5deg); }
+  .s1 .seal.zero { border-color: #C3B8A6; color: #B0A48F; background: none; box-shadow: none; }
+  .s1 .hit:hover { background: rgba(178,58,46,.06); }
+
+  /* 2. 청자 */
+  .s2 { --fg:#17392F; --muted:#4E7A6C; --accent:#2F6B5A; --onaccent:#EEF6F1; --chip:rgba(255,255,255,.45); --line:rgba(30,70,60,.18); --r:99px;
+    border-radius: 18px; color: #1E463C;
+    background: radial-gradient(120% 90% at 20% 0%, #E7F0EA, #C6D9CE 70%, #B5CDBF);
+    box-shadow: 0 12px 34px rgba(10,30,25,.35), inset 0 1px 0 rgba(255,255,255,.7); }
+  .s2::before { content: ""; position: absolute; inset: 6px; border-radius: 13px; border: 1px solid rgba(30,70,60,.22);
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.25), inset 0 0 0 4px rgba(30,70,60,.12); pointer-events: none; }
+  .s2 .vs { padding: 16px 22px 0; }
+  .s2 .ttl { position: absolute; left: 24px; top: 16px; font-size: 11.5px; letter-spacing: 1px; color: #3F6B5E; display: flex; align-items: center; gap: 7px; }
+  .s2 .ttl i { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #3F6B5E; display: inline-block; }
+  .s2 .x { top: 11px; right: 12px; }
+  .s2 .gear { top: 11px; right: 40px; }
+  .s2 .vs .skins { gap: 5px; }
+  .s2 .vs .sw { width: 44px; }
+  .s2 .row { position: absolute; left: 18px; right: 18px; height: 50px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; }
+  .s2 .row .nm { font-size: 12.5px; color: #3F6B5E; width: 92px; }
+  .s2 .row .nums { display: flex; gap: 18px; align-items: baseline; margin-left: auto; }
+  .s2 .num { font: 600 26px "Segoe UI", sans-serif; color: #17392F; line-height: 1; }
+  .s2 .num small { font: 11px var(--ui); color: #4E7A6C; margin-left: 3px; }
+  .s2 .num.hot { color: #A1452F; }
+  .s2 .hit:hover { background: rgba(255,255,255,.35); }
+  .s2 .life { left: 20px; right: 20px; width: auto; bottom: 7px; border-radius: 2px; }
+
+  /* 3. 오로라 글래스 */
+  .s3 { --fg:#EEF0FF; --muted:rgba(238,240,255,.6); --accent:#8B72FF; --onaccent:#fff; --chip:rgba(255,255,255,.08); --line:rgba(255,255,255,.10); --r:99px;
+    border-radius: 16px; color: #EEF0FF;
+    background:
+      radial-gradient(60% 80% at 10% 0%, rgba(124,92,255,.55), transparent 70%),
+      radial-gradient(50% 70% at 100% 100%, rgba(0,212,190,.40), transparent 70%),
+      radial-gradient(40% 60% at 85% 10%, rgba(255,110,150,.30), transparent 70%),
+      #0C0F1D;
+    box-shadow: 0 14px 40px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .s3 .vs .opt.on, .s3 .vs .tg.on { background: linear-gradient(90deg, #7C5CFF, #22C7B5); box-shadow: 0 0 12px rgba(124,92,255,.45); }
+  .s3 .life { background: linear-gradient(90deg, #7C5CFF, #22C7B5); }
+  .s3 .ttl { position: absolute; left: 18px; top: 14px; font-size: 11px; letter-spacing: 2px; color: rgba(238,240,255,.65); }
+  .s3 .row { position: absolute; left: 14px; right: 14px; height: 52px; border-radius: 12px; display: flex; align-items: center; padding: 0 14px;
+    background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+  .s3 .row .nm { font-size: 12px; color: rgba(238,240,255,.75); width: 84px; }
+  .s3 .pill { padding: 3px 10px; border-radius: 99px; font-size: 12px; margin-right: 8px; background: rgba(255,255,255,.08); color: #D9DCF5; }
+  .s3 .pill b { font: 600 15px "Segoe UI"; margin-left: 4px; }
+  .s3 .pill.hot { background: linear-gradient(90deg, #FF6E8A, #FF9A5C); color: #fff; box-shadow: 0 0 14px rgba(255,110,138,.55); }
+  .s3 .big { margin-left: auto; font: 600 26px "Segoe UI"; background: linear-gradient(90deg, #9F8BFF, #5BE7D2); -webkit-background-clip: text; color: transparent; }
+  .s3 .big small { font: 11px var(--ui); -webkit-text-fill-color: rgba(238,240,255,.6); margin-left: 3px; }
+  .s3 .hit:hover { background: rgba(255,255,255,.13); }
+
+  /* 4. 시그널 */
+  .s4 { --fg:#111; --muted:#666; --accent:#111; --onaccent:#fff; --chip:#ECECE6; --line:#DADAD4; --r:2px;
+    border-radius: 4px; background: #FAFAF7; color: #111; box-shadow: 0 10px 30px rgba(0,0,0,.30); }
+  .s4 .vs .tg.on { background: #E5321F; }
+  .s4 .vs .hd { border-bottom: 2px solid #111; margin: -12px -16px 0; padding: 0 16px; height: 36px; }
+  .s4 .life { background: #E5321F; height: 3px; }
+  .s4 .bar { position: absolute; left: 0; right: 0; top: 0; height: 34px; border-bottom: 2px solid #111; display: flex; align-items: center; padding: 0 16px;
+    font: bold 12px var(--ui); letter-spacing: .5px; }
+  .s4 .bar .dot { width: 9px; height: 9px; background: #E5321F; margin-right: 8px; }
+  .s4 .bar .dot.calm { background: #111; }
+  .s4 .x { top: 3px; right: 4px; color: #111; }
+  .s4 .gear { top: 3px; right: 32px; color: #111; }
+  .s4 .grid { position: absolute; left: 0; right: 0; top: 36px; bottom: 0; display: grid; grid-template-columns: 1fr 1fr 1.05fr; }
+  .s4 .cell { padding: 10px 14px 0; position: relative; }
+  .s4 .cell + .cell { border-left: 1px solid #DADAD4; }
+  .s4 .cell.neis { border-left: 2px solid #111; }
+  .s4 .cell .lb { font-size: 11px; color: #555; }
+  .s4 .cell .n { font: 600 52px/1 "Bahnschrift", "DIN Alternate", "Segoe UI"; letter-spacing: -1px; margin-top: 8px; }
+  .s4 .cell .src { position: absolute; left: 14px; bottom: 10px; font: 10px "Bahnschrift", "Segoe UI"; color: #888; letter-spacing: .5px; }
+  .s4 .cell.urgent .n { color: #E5321F; }
+  .s4 .cell.zero .n { color: #C9C9C2; }
+  .s4 .hit:hover { background: #F0F0EA; }
+
+  /* 5. 칠판 */
+  .s5 { --fg:#F2F4EC; --muted:rgba(242,244,236,.62); --accent:#F7E9A8; --onaccent:#2E4B3B; --chip:rgba(255,255,255,.08); --line:rgba(255,255,255,.12); --r:4px;
+    border-radius: 6px; color: #F2F4EC;
+    background:
+      radial-gradient(80% 60% at 30% 20%, rgba(255,255,255,.06), transparent 70%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.012) 0 3px, transparent 3px 7px),
+      #2E4B3B;
+    box-shadow: inset 0 0 0 5px #7A5132, inset 0 0 0 6px #5E3D25, inset 0 0 18px 6px rgba(0,0,0,.35), 0 10px 30px rgba(0,0,0,.35); }
+  .s5 .vs { padding: 14px 20px 0; }
+  .s5 .vs .hd { font: 13px "Segoe Print", var(--ui); }
+  .s5 .vs .skins { gap: 5px; }
+  .s5 .vs .sw { width: 44px; }
+  .s5 .vs .opt.on { font-family: "Segoe Print", var(--ui); }
+  .s5 .ttl { position: absolute; left: 20px; top: 14px; font: 13px "Segoe Print", var(--ui); color: rgba(242,244,236,.9); }
+  .s5 .date { position: absolute; right: 72px; top: 16px; font: 11px "Segoe Print", var(--ui); color: rgba(242,244,236,.55); }
+  .s5 .x { top: 10px; right: 12px; }
+  .s5 .gear { top: 10px; right: 40px; }
+  .s5 .row { position: absolute; left: 16px; right: 16px; height: 44px; display: flex; align-items: center; padding: 0 8px; border-radius: 4px; }
+  .s5 .row .nm { font-size: 12.5px; width: 86px; color: #F7E9A8; }
+  .s5 .row .ln { font: 14px "Segoe Print", var(--ui); color: rgba(242,244,236,.92); }
+  .s5 .row .ln u { text-decoration: none; background: linear-gradient(transparent 72%, rgba(255,140,140,.55) 72% 86%, transparent 86%); padding: 0 2px; color: #FFB3A8; }
+  .s5 .row .ln .sl { opacity: .45; margin: 0 6px; }
+  .s5 .tray { position: absolute; left: 6px; right: 6px; bottom: 6px; height: 12px; background: linear-gradient(#8C5E3B, #6B4429); z-index: 1; }
+  .s5 .tray::before { content: ""; position: absolute; left: 40px; top: -3px; width: 30px; height: 5px; border-radius: 3px; background: #F4F1E8; }
+  .s5 .tray::after { content: ""; position: absolute; left: 82px; top: -3px; width: 18px; height: 5px; border-radius: 3px; background: #F3B5B5; }
+  .s5 .life { left: 8px; right: 8px; width: auto; bottom: 18px; }
+  .s5 .hit:hover { background: rgba(255,255,255,.06); }
+
+  /* ================= 새 제목 구분 (.nh) ================= */
+  .toast .hdb, .toast .mk, .toast .wave { display: none; }
+  .toast.nh .hdb, .toast.nh .wave { display: block; }
+  .toast.nh .mk { display: inline-grid; }
+
+  /* 0. 기본 — 서류철 탭: 제목이 결재 서류철의 색인 탭처럼 내용 판에서 솟아오른다 */
+  .nh.s0 .ttl { left: 18px; top: 8px; height: 26px; padding: 0 14px 0 12px; display: flex; align-items: center; gap: 7px;
+    background: #1C2840; border-radius: 9px 9px 0 0; color: #E8C48C; font-weight: bold; font-size: 11.5px; z-index: 1; }
+  .nh.s0 .ttl::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #E8A030; box-shadow: 0 0 0 3px rgba(232,160,48,.18); }
+  .nh.s0 .ttl .stamp { position: absolute; left: calc(100% + 10px); white-space: nowrap; font-weight: normal; }
+  .nh.s0 .hdb { position: absolute; left: 18px; right: 18px; top: 34px; height: 116px; background: #1C2840; border-radius: 0 9px 9px 9px; }
+  .nh.s0 .hdb::after { content: ""; position: absolute; left: 12px; right: 12px; top: 58px; height: 1px; background: rgba(232,196,140,.14); }
+  .nh.s0 .tab { background: transparent; border-radius: 8px; height: 58px; padding: 10px 12px; }
+  .nh.s0 .tab b { font-size: 11px; }
+  .nh.s0 .tab span { font-size: 14px; margin-top: 3px; }
+
+  /* 1. 한지 — 문무선: 옛 책 테두리의 굵은 선·가는 선 한 쌍으로 머리를 가르고, 제목 앞에 작은 낙관 */
+  .nh.s1 .hdb { position: absolute; left: 0; right: 0; top: 0; height: 40px; background: linear-gradient(rgba(120,90,50,.09), rgba(120,90,50,.04));
+    border-bottom: 2px solid #8C3B2F; }
+  .nh.s1 .hdb::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 1px; background: #8C3B2F; opacity: .7; }
+  .nh.s1 .ttl { top: 11px; left: 16px; display: flex; align-items: center; gap: 8px; color: #3E3226; z-index: 1; }
+  .nh.s1 .ttl::after { display: none; }
+  .nh.s1 .mk { width: 18px; height: 18px; place-items: center; background: #B8322A; color: #FFF6EA; border-radius: 3px;
+    font: bold 11px "Batang", serif; letter-spacing: 0; transform: rotate(-4deg); box-shadow: inset 0 0 0 1.5px rgba(255,240,220,.35); }
+  .nh.s1 .ttl .stamp { margin-left: 2px; letter-spacing: 0; }
+  .nh.s1 .x, .nh.s1 .gear { top: 6px; color: #6B5D4B; }
+
+  /* 2. 청자 — 상감 띠: 짙은 유약 띠 위에 제목, 그 아래로 흰 흙을 박아 넣은 연주문(구슬 줄) */
+  .nh.s2 .hdb { position: absolute; left: 7px; right: 7px; top: 7px; height: 30px; border-radius: 12px 12px 0 0;
+    background: linear-gradient(#5E8E7E, #4C7C6C); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+  .nh.s2 .hdb::after { content: ""; position: absolute; left: 10px; right: 10px; top: 33px; height: 8px;
+    background: radial-gradient(circle, rgba(255,255,255,.92) 0 1.6px, rgba(30,70,60,.35) 1.7px 2.6px, transparent 2.7px) 0 50%/11px 8px space no-repeat; }
+  .nh.s2 .ttl { top: 14px; color: #F1F8F3; font-weight: bold; z-index: 1; }
+  .nh.s2 .ttl i { border-color: #F1F8F3; }
+  .nh.s2 .ttl .stamp { color: rgba(241,248,243,.7); }
+  .nh.s2:not(.setting) .x, .nh.s2:not(.setting) .gear { color: rgba(241,248,243,.85); top: 8px; }
+  .nh.s2:not(.setting) .x:hover, .nh.s2:not(.setting) .gear:hover { background: rgba(255,255,255,.15); color: #fff; }
+
+  /* 3. 오로라 — 빛의 경계: 더 밝은 유리 띠, 양끝이 사라지는 오로라 빛줄기가 경계선 */
+  .nh.s3 .hdb { position: absolute; left: 0; right: 0; top: 0; height: 38px; background: linear-gradient(rgba(255,255,255,.09), rgba(255,255,255,.03)); }
+  .nh.s3 .hdb::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 1.5px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #9F8BFF 25%, #5BE7D2 70%, transparent);
+    box-shadow: 0 0 10px 1px rgba(124,92,255,.55), 0 0 18px 2px rgba(34,199,181,.25); }
+  .nh.s3 .ttl { top: 12px; display: flex; align-items: center; gap: 8px; font: bold 12px var(--ui); letter-spacing: 3px; z-index: 1;
+    background: linear-gradient(90deg, #C9BEFF, #8DF0E0); -webkit-background-clip: text; color: transparent; }
+  .nh.s3 .ttl::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: conic-gradient(#7C5CFF, #22C7B5, #FF6E8A, #7C5CFF);
+    box-shadow: 0 0 8px rgba(124,92,255,.9); }
+  .nh.s3 .ttl .stamp { -webkit-text-fill-color: rgba(238,240,255,.7); letter-spacing: 0; padding: 1px 7px; border-radius: 99px; background: rgba(255,255,255,.08); font-weight: normal; }
+
+  /* 4. 시그널 — 역전 전광판: 검은 띠에 흰 제목, 빨간 신호등, 아래 빨간 철도 줄무늬 */
+  .nh.s4 .bar { background: #111; color: #FAFAF7; border-bottom: 0; height: 34px; letter-spacing: 1.5px; }
+  .nh.s4 .bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: linear-gradient(90deg, #E5321F 0 30%, #111 30%); }
+  .nh.s4 .bar .dot { border-radius: 50%; box-shadow: 0 0 0 3px rgba(229,50,31,.25), 0 0 10px rgba(229,50,31,.8); }
+  .nh.s4 .bar .dot.calm { background: #5A5A55; box-shadow: none; }
+  .nh.s4 .bar .stamp { color: rgba(250,250,247,.55); font-family: "Bahnschrift", "Segoe UI"; letter-spacing: .5px; }
+  .nh.s4:not(.setting) .x, .nh.s4:not(.setting) .gear { color: #FAFAF7; }
+  .nh.s4:not(.setting) .x:hover, .nh.s4:not(.setting) .gear:hover { background: rgba(255,255,255,.14); color: #fff; }
+  .nh.s4 .grid { top: 38px; }
+
+  /* 5. 칠판 — 분필 칸: 제목을 분필로 그린 네모 칸에 적고, 손으로 그은 물결 분필선으로 머리를 나눈다 */
+  .nh.s5 .ttl { top: 10px; left: 16px; padding: 1px 10px 2px; border: 1.5px solid rgba(242,244,236,.75); border-radius: 7px 5px 8px 4px;
+    transform: rotate(-1.5deg); box-shadow: 1px 1px 0 rgba(242,244,236,.18); z-index: 1; }
+  .nh.s5 .date { top: 15px; }
+  .nh.s5 .wave { position: absolute; left: 14px; right: 14px; top: 39px; height: 8px; opacity: .7;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='312' height='8'%3E%3Cpath d='M2 5 C 30 1, 52 8, 82 4 S 140 2, 168 5 S 228 8, 258 4 S 296 3, 310 5' fill='none' stroke='%23F2F4EC' stroke-width='1.6' stroke-linecap='round' stroke-dasharray='26 3 40 2 60 3'/%3E%3C/svg%3E") no-repeat; }
+
+  /* ================= 내용 구분: K-에듀파인 / 나이스 (.nh) ================= */
+  .toast .grp { display: none; }
+
+  /* 0. 기본 — 겹친 서류 두 장 + 색인 꼬리표 (에듀파인 호박색, 나이스 하늘색) */
+  .nh.s0 .hdb { display: none; }
+  .nh.s0 .tab { height: 56px; padding: 9px 12px; background: #1C2840; border-radius: 0 9px 9px 9px; overflow: visible; }
+  .nh.s0 .tab.rn { background: #223150; border-radius: 9px; }
+  .nh.s0 .tab::after { content: ""; position: absolute; right: -7px; top: 12px; width: 7px; height: 24px; border-radius: 0 5px 5px 0; background: #E8A030; }
+  .nh.s0 .tab.rn::after { background: #7FB2E5; }
+  .nh.s0 .tab.rn b { color: #A9CBEE; }
+  .nh.s0 .tab:hover { background: #26365A; }
+
+  /* 1. 한지 — 괘선 서식: 이름칸은 옅게 물들이고 붉은 세로 괘선, 두 줄 사이 괘선 가운데 꽃매듭 */
+  .nh.s1 .row { padding: 0; }
+  .nh.s1 .row .nm { width: 100px; align-self: stretch; display: grid; place-items: center; margin-right: 14px;
+    background: rgba(140,59,47,.07); border-right: 1px solid rgba(140,59,47,.55); }
+  .nh.s1 .row.rn .nm { background: rgba(70,90,120,.07); }
+  .nh.s1 .row .seal { margin-right: 8px; }
+  .nh.s1 .row + .row { border-top: 1px solid rgba(140,59,47,.45); border-radius: 0; }
+  .nh.s1 .row.rn::before { content: ""; position: absolute; left: 96px; top: -4.5px; width: 7px; height: 7px; background: #F5EEDF;
+    border: 1px solid #8C3B2F; transform: rotate(45deg); }
+  .nh.s1 .row.rn .nm, .nh.s1 .row.rn .dt { color: #34405A; }
+
+  /* 2. 청자 — 유약 타일 두 장: 에듀파인은 비색, 나이스는 분청 빛. 이름 앞 상감 원(◯ / ◎) */
+  .nh.s2 .row { height: 48px; background: rgba(255,255,255,.28); box-shadow: inset 0 1px 2px rgba(20,60,50,.18), inset 0 -1px 0 rgba(255,255,255,.5); }
+  .nh.s2 .row.rn { background: rgba(205,214,222,.42); }
+  .nh.s2 .row .nm { display: flex; align-items: center; gap: 7px; width: 110px; }
+  .nh.s2 .row .nm::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #3F6B5E; flex: none; }
+  .nh.s2 .row.rn .nm::before { box-shadow: inset 0 0 0 2px rgba(255,255,255,.6), inset 0 0 0 4px #4E6C80; border-color: #4E6C80; }
+  .nh.s2 .row.rn .nm { color: #44627A; }
+  .nh.s2 .row.rn .num { color: #24445C; }
+
+  /* 3. 오로라 — 빛의 띠: 에듀파인은 보라, 나이스는 청록 빛이 왼쪽 끝에서 번진다 */
+  .nh.s3 .row { overflow: hidden; }
+  .nh.s3 .row::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0;
+    background: linear-gradient(#B4A4FF, #7C5CFF); box-shadow: 0 0 10px 2px rgba(124,92,255,.7); }
+  .nh.s3 .row.re { background: linear-gradient(90deg, rgba(124,92,255,.16), rgba(255,255,255,.05) 45%); }
+  .nh.s3 .row.rn { background: linear-gradient(90deg, rgba(34,199,181,.16), rgba(255,255,255,.05) 45%); }
+  .nh.s3 .row.rn::before { background: linear-gradient(#8DF0E0, #22C7B5); box-shadow: 0 0 10px 2px rgba(34,199,181,.65); }
+  .nh.s3 .row.rn .big { background: linear-gradient(90deg, #8DF0E0, #5BE7D2); -webkit-background-clip: text; }
+
+  /* 4. 시그널 — 노선도 묶음 괄호: 아래쪽 괄호선이 에듀파인 두 칸과 나이스 한 칸을 묶는다 */
+  .nh.s4 .grid { grid-template-rows: 1fr 24px; }
+  .nh.s4 .cell .src { display: none; }
+  .nh.s4 .cell.neis { background: #F0EFE8; border-left: 0; margin-left: 6px; }
+  .nh.s4 .cell.neis.hit:hover { background: #E8E7DF; }
+  .nh.s4 .grp { display: block; position: relative; margin: 0 12px 0; border-top: 1.5px solid #111; text-align: center;
+    font: 9.5px "Bahnschrift", "Segoe UI"; letter-spacing: 2px; color: #444; padding-top: 4px; }
+  .nh.s4 .grp::before, .nh.s4 .grp::after { content: ""; position: absolute; top: -6px; width: 1.5px; height: 6px; background: #111; }
+  .nh.s4 .grp::before { left: 0; } .nh.s4 .grp::after { right: 0; }
+  .nh.s4 .grp.ge { grid-column: 1 / 3; }
+  .nh.s4 .grp.gn { grid-column: 3 / 4; margin-left: 18px; border-color: #E5321F; color: #E5321F; }
+  .nh.s4 .grp.gn::before, .nh.s4 .grp.gn::after { background: #E5321F; }
+
+  /* 5. 칠판 — 자석 이름표: 교실 칠판에 붙이는 종이 이름표처럼 (에듀파인 노랑, 나이스 하늘) */
+  .nh.s5 .row .nm { width: 86px; margin-right: 14px; padding: 3px 0 4px 10px; text-align: center; position: relative;
+    background: #F4E39A; color: #2E3A2F; font-size: 11.5px; font-weight: bold; border-radius: 2px;
+    transform: rotate(-1.8deg); box-shadow: 1px 2px 0 rgba(0,0,0,.28); }
+  .nh.s5 .row.rn .nm { background: #CBE4F1; transform: rotate(1.2deg); }
+  .nh.s5 .row .nm::before { content: ""; position: absolute; left: 5px; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FF8A7A, #C23A2A); box-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  .nh.s5 .row.rn .nm::before { background: radial-gradient(circle at 35% 35%, #8AB4FF, #2F5BD3); }
+  /* 확인용 화면(#shot, #shot-old): 알림창만 모아서 애니메이션 없이 */
+  body.shot header, body.shot .controls, body.shot h3.sec, body.shot .live, body.shot .meta, body.shot .taskbar, body.shot .badge { display: none !important; }
+  body.shot main { grid-template-columns: repeat(3, 372px); gap: 12px; padding: 12px; }
+  body.shot .stage { height: var(--shoth, 200px) !important; padding: 16px; align-items: center; justify-content: center; }
+  body.shot .toast { animation: none !important; transition: none !important; }
+  body.shot .card { border-radius: 0; box-shadow: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>결재알리미 알림창 스킨 · 제목 구분 미리보기</h1>
+  <p><b>새로 바꾼 것:</b> 스킨마다 위쪽 제목(결재알림 · 갱신 시각 · ⚙ ×)과 아래 내용을 나누고, 내용 안에서도 <b>K-에듀파인</b>과 <b>나이스</b> 영역을 그 스킨의 이야기에 맞는 방식으로 구분했습니다. 위 막대의 <b>새 디자인 / 기존</b>으로 바꿔 가며 비교해 보세요.<br>알림창의 × 왼쪽에 <b>⚙ 설정</b> 버튼을 넣었습니다. 누르면 알림창이 위로 커지면서 <b>스킨 · 표시 시간 · 확인 주기 · 표시 위치 · 갱신 시각 · 0건 알림</b>을 바로 바꿀 수 있습니다. 설정 화면도 각 스킨의 색과 글꼴을 따릅니다.</p>
+</header>
+
+<div class="controls">
+  <label>결재(긴급) <input id="a" type="number" min="0" value="3"></label>
+  <label>진행 <input id="p" type="number" min="0" value="12"></label>
+  <label>나이스 <input id="n" type="number" min="0" value="5"></label>
+  <span class="seg"><button id="h1" class="on">새 디자인 (제목·내용 구분)</button><button id="h2">기존</button></span>
+  <button id="zero">0건 상태</button>
+  <button id="again" class="primary">알림 다시 띄우기</button>
+  <button id="openAll">모든 스킨 설정 화면 펼치기</button>
+  <span class="seg"><button id="z1" class="on">실제 크기</button><button id="z2">확대</button></span>
+  <span class="seg"><button id="dDark" class="on">어두운 바탕화면</button><button id="dLight">밝은 바탕화면</button></span>
+</div>
+
+<h3 class="sec">실제 동작 미리보기 <small>설정을 바꾸면 이 알림창에 바로 적용됩니다. 표시 시간이 지나면 실제 앱처럼 저절로 닫힙니다.</small></h3>
+<section class="live">
+  <div class="stage" id="liveStage">
+    <div class="notice">
+      알림창의 <b>⚙</b>을 눌러 설정을 열어 보세요.<br>
+      아래쪽 가는 막대는 알림창이 닫히기까지 남은 시간입니다.<br>
+      설정 화면이 열려 있는 동안에는 저절로 닫히지 않습니다.
+      <div class="msg" id="liveMsg"></div>
+    </div>
+    <div class="toast" id="liveToast"></div>
+    <div class="taskbar"><span class="ico" id="trayIco"></span><span class="clock"></span></div>
+  </div>
+</section>
+
+<h3 class="sec">스킨 6종 <small>설정의 스킨 견본을 누르면 선택한 스킨에 파란 테두리가 표시되고, 위의 알림창도 바뀝니다.</small></h3>
+<main id="main"></main>
+
+<script>
+const skins = [
+  { id: "s0", cd: "겹친 서류 두 장 — 두 영역을 따로 떨어진 서류 두 장으로 나누고, 오른쪽 끝에 색인 꼬리표를 달았습니다(에듀파인 호박색, 나이스 하늘색).", hd: "서류철 탭 — 제목이 결재 서류철의 색인 탭처럼 내용 판에서 솟아오릅니다. 탭과 판이 한 덩어리라 구분은 분명하고 선은 없습니다.", name: "기본", full: "기본 (현재)", sub: "Navy Amber",
+    desc: "지금 쓰는 디자인입니다. 남색 바탕에 왼쪽 호박색 막대, 두 개의 탭으로 되어 있습니다.",
+    colors: ["#121C30", "#1C2840", "#E8A030", "#E8C48C", "#F4F1EA"], tag: "현재 적용 중", sw: "#121C30", dot: "#E8A030" },
+  { id: "s1", cd: "괘선 서식 — 옛 서식처럼 이름칸을 옅게 물들이고 붉은 세로 괘선을 그었습니다. 두 줄 사이 괘선에는 작은 꽃매듭을 놓았습니다.", hd: "문무선 — 옛 책 테두리에 쓰던 굵은 선·가는 선 한 쌍으로 머리를 가르고, 제목 앞에 작은 붉은 낙관을 찍었습니다.", name: "한지", full: "한지 · 인장", sub: "Hanji Seal",
+    desc: "결재는 결국 '도장'이라는 데서 착안했습니다. 한지 질감 바탕에 바탕체를 쓰고, 건수는 붉은 인주 도장으로 표시합니다. 0건이면 도장이 흐린 회색으로 바뀝니다.",
+    colors: ["#F8F3E8", "#EFE6D4", "#2A2520", "#6B5D4B", "#B8322A"], tag: "질감은 비트맵 1장", sw: "linear-gradient(170deg,#F8F3E8,#E9DEC8)", dot: "#B8322A" },
+  { id: "s2", cd: "유약 타일 — 두 영역을 오목한 타일 두 장으로 나눴습니다. 에듀파인은 비색, 나이스는 분청 빛이고 이름 앞에 상감 원(◯ / ◎)을 새겼습니다.", hd: "상감 띠 — 짙은 유약 띠에 제목을 얹고, 그 아래에 흰 흙을 박아 넣은 듯한 구슬 줄(연주문)을 둘렀습니다.", name: "청자", full: "청자", sub: "Celadon",
+    desc: "고려청자의 비색에 도자기 테두리 같은 이중선을 둘렀습니다. 숫자를 크게 보여 주고, 긴급 건수는 진사(붉은 유약)색으로 칠합니다.",
+    colors: ["#E7F0EA", "#C6D9CE", "#3F6B5E", "#17392F", "#A1452F"], tag: "그라데이션", sw: "radial-gradient(circle at 20% 0%,#E7F0EA,#B5CDBF)", dot: "#2F6B5A" },
+  { id: "s3", cd: "빛의 띠 — 왼쪽 끝에서 에듀파인은 보라, 나이스는 청록 빛이 번집니다. 숫자 색도 그 빛을 따릅니다.", hd: "빛의 경계 — 제목 쪽 유리를 조금 더 밝게 하고, 양끝이 사라지는 오로라 빛줄기를 경계선으로 썼습니다.", name: "오로라", full: "오로라 글래스", sub: "Aurora Glass",
+    desc: "어두운 유리 카드에 보라·청록 빛이 번집니다. 긴급 건수가 있으면 산호색 알약이 빛납니다.",
+    colors: ["#0C0F1D", "#7C5CFF", "#00D4BE", "#FF6E8A", "#EEF0FF"], tag: "배경 비트맵 권장", sw: "radial-gradient(circle at 0 0,#7C5CFF,transparent 70%),radial-gradient(circle at 100% 100%,#00D4BE,transparent 70%),#0C0F1D", dot: "#FF6E8A" },
+  { id: "s4", cd: "노선도 괄호 — 아래쪽 괄호선이 에듀파인 두 칸과 나이스 한 칸을 묶습니다. 나이스 칸은 바탕을 옅은 회색으로 깔았습니다.", hd: "역전 전광판 — 검은 띠에 흰 제목과 빨간 신호등, 그 아래 빨간 철도 줄무늬로 머리와 숫자판을 확실히 나눴습니다.", name: "시그널", full: "시그널", sub: "Swiss Grid",
+    desc: "세 칸 격자에 Bahnschrift 큰 숫자를 놓아 건수가 한눈에 들어옵니다. 긴급 건수가 있으면 빨간 신호가 켜지고, 0은 연회색으로 표시됩니다.",
+    colors: ["#FAFAF7", "#111111", "#DADAD4", "#888888", "#E5321F"], tag: "단색만 사용", sw: "linear-gradient(#111 0 7px,#FAFAF7 7px)", dot: "#E5321F" },
+  { id: "s5", cd: "자석 이름표 — 교실 칠판에 붙이는 종이 이름표처럼 영역 이름을 붙였습니다(에듀파인 노랑, 나이스 하늘, 빨강·파랑 자석).", hd: "분필 칸 — 제목을 분필로 그린 네모 칸에 적고, 손으로 그은 물결 분필선으로 머리를 나눴습니다.", name: "칠판", full: "교실 칠판", sub: "Chalkboard",
+    desc: "나무 테두리 칠판에 분필 글씨로 날짜와 건수를 적습니다. 긴급 건수에는 분홍 분필 밑줄을 긋습니다.",
+    colors: ["#2E4B3B", "#7A5132", "#F2F4EC", "#F7E9A8", "#FFB3A8"], tag: "손글씨 폰트", sw: "#2E4B3B", dot: "#F7E9A8", ring: "inset 0 0 0 3px #7A5132" },
+];
+
+// 설정 상태 (실제 앱에서는 settings.json에 저장)
+const S = { nh: true, skin: "s0", dur: 30, minutes: 3, pos: "br", stamp: true, zero: true };
+const DURS = [[10, "10초"], [30, "30초"], [60, "1분"], [0, "계속"]];
+const MINS = [[3, "3분"], [5, "5분"], [10, "10분"]];
+const POSS = [["br", "오른쪽 아래"], ["tr", "오른쪽 위"]];
+
+const $ = id => document.getElementById(id);
+const counts = () => { const v = k => Math.max(0, parseInt($(k).value, 10) || 0); return [v("a"), v("p"), v("n")]; };
+const now = () => { const d = new Date(); return { md: `${d.getMonth() + 1}월 ${d.getDate()}일 (${"일월화수목금토"[d.getDay()]})`, hm: d.toTimeString().slice(0, 5) }; };
+let shownAt = now().hm;
+
+function mainView(id, a, p, n) {
+  const t = now(), st = `<span class="stamp">${shownAt} 갱신</span>`;
+  const T = S.nh ? { s0: [34, 94], s1: [50, 104], s2: [50, 104], s3: [48, 104], s5: [52, 98] } : { s0: [38, 96], s1: [46, 102], s2: [44, 100], s3: [40, 100], s5: [46, 92] };
+  const [t1, t2] = T[id] || [0, 0];
+  const hb = `<div class="hdb"></div>`;
+  switch (id) {
+    case "s0": return `<div class="rail"></div>${hb}<div class="ttl">결재알림${st}</div>
+      <div class="tab hit re" style="top:${t1}px"><b>K-에듀파인</b><span>결재(긴급) ${a}건 · 진행 ${p}건</span></div>
+      <div class="tab hit rn" style="top:${t2}px"><b>나이스</b><span>${n}건</span></div>`;
+    case "s1": return `${hb}<div class="ttl"><i class="mk">결</i>결 재 알 림${st}</div>
+      <div class="row hit re" style="top:${t1}px"><span class="nm">K-에듀파인</span>
+        <span class="dt">긴급 결재<br>진행 <em>${p}</em>건</span><span class="seal ${a ? "" : "zero"}">${a}</span></div>
+      <div class="row hit rn" style="top:${t2}px"><span class="nm">나이스</span>
+        <span class="dt">결재 대기</span><span class="seal round ${n ? "" : "zero"}">${n}</span></div>`;
+    case "s2": return `${hb}<div class="ttl"><i></i>결재알림${st}</div>
+      <div class="row hit re" style="top:${t1}px"><span class="nm">K-에듀파인</span>
+        <span class="nums"><span class="num ${a ? "hot" : ""}">${a}<small>긴급</small></span><span class="num">${p}<small>진행</small></span></span></div>
+      <div class="row hit rn" style="top:${t2}px"><span class="nm">나이스</span>
+        <span class="nums"><span class="num">${n}<small>건</small></span></span></div>`;
+    case "s3": return `${hb}<div class="ttl">결재알림${st}</div>
+      <div class="row hit re" style="top:${t1}px"><span class="nm">K-에듀파인</span>
+        <span class="pill ${a ? "hot" : ""}">긴급<b>${a}</b></span><span class="big">${p}<small>진행</small></span></div>
+      <div class="row hit rn" style="top:${t2}px"><span class="nm">나이스</span><span class="big">${n}<small>건</small></span></div>`;
+    case "s4": return `<div class="bar"><span class="dot ${a ? "" : "calm"}"></span>결재알림${st}</div>
+      <div class="grid">
+        <div class="cell hit ${a ? "urgent" : "zero"}"><div class="lb">긴급 결재</div><div class="n">${a}</div><div class="src">K-EDUFINE</div></div>
+        <div class="cell hit ${p ? "" : "zero"}"><div class="lb">진행</div><div class="n">${p}</div><div class="src">K-EDUFINE</div></div>
+        <div class="cell neis hit ${n ? "" : "zero"}"><div class="lb">나이스 결재</div><div class="n">${n}</div><div class="src">NEIS</div></div>
+        <div class="grp ge">K-EDUFINE</div><div class="grp gn">NEIS</div>
+      </div>`;
+    case "s5": return `<div class="ttl">오늘의 결재</div><div class="date">${t.md}${st}</div><div class="wave"></div>
+      <div class="row hit re" style="top:${t1}px"><span class="nm">K-에듀파인</span>
+        <span class="ln">긴급 ${a ? `<u>${a}건</u>` : "0건"}<span class="sl">/</span>진행 ${p}건</span></div>
+      <div class="row hit rn" style="top:${t2}px"><span class="nm">나이스</span><span class="ln">${n}건</span></div>
+      <div class="tray"></div>`;
+  }
+}
+
+function opts(key, list) {
+  return `<div class="opts">${list.map(([v, l]) => `<span class="opt ${S[key] === v ? "on" : ""}" data-k="${key}" data-v="${v}">${l}</span>`).join("")}</div>`;
+}
+function settingsView() {
+  return `<div class="hd"><span class="back" data-act="back">‹</span>알림 설정</div>
+    <div class="skins">${skins.map(s => `<div class="sw ${S.skin === s.id ? "on" : ""}" data-skin="${s.id}">
+      <i style="background:${s.sw};--dot:${s.dot};${s.ring ? `box-shadow:${s.ring}` : ""}"></i>${s.name}</div>`).join("")}</div>
+    <div class="sep"></div>
+    <div class="rw"><span>표시 시간</span>${opts("dur", DURS)}</div>
+    <div class="rw"><span>확인 주기</span>${opts("minutes", MINS)}</div>
+    <div class="rw"><span>표시 위치</span>${opts("pos", POSS)}</div>
+    <div class="rw"><span>갱신 시각</span><span class="tg ${S.stamp ? "on" : ""}" data-t="stamp"></span><span class="hint">제목 옆에 갱신 시각 표시</span></div>
+    <div class="rw"><span>0건 알림</span><span class="tg ${S.zero ? "on" : ""}" data-t="zero"></span><span class="hint">결재가 없어도 알림창 표시</span></div>`;
+}
+
+function paint(el, skinId) {
+  const [a, p, n] = counts();
+  el.className = el.className.replace(/\bs\d\b/g, "").trim() + " " + skinId;
+  el.classList.toggle("nostamp", !S.stamp);
+  el.classList.toggle("nh", S.nh);
+  el.innerHTML = `<div class="vm">${mainView(skinId, a, p, n)}</div><div class="vs">${settingsView()}</div>
+    <div class="gear" data-act="gear" title="설정">⚙</div><div class="x" data-act="x" title="닫기">×</div><div class="life"></div>`;
+}
+
+// ----- 갤러리 -----
+$("main").innerHTML = skins.map((s, i) => `
+  <section class="card" data-card="${s.id}"><span class="badge">선택됨</span>
+    <div class="stage"><div class="toast nolife" data-skin="${s.id}"></div>
+      <div class="taskbar"><span class="ico"></span><span class="clock"></span></div></div>
+    <div class="meta"><h2>${i ? i + ". " : ""}${s.full} <small>${s.sub}</small></h2><p>${s.desc}</p><p class="hdc"><b>제목 구분</b> ${s.hd}<br><b>내용 구분</b> ${s.cd}</p>
+      <div class="chips">${s.colors.map(c => `<span class="chip" title="${c}" style="background:${c}"></span>`).join("")}<span class="tag">${s.tag}</span></div></div>
+  </section>`).join("");
+
+// ----- 실제 동작 -----
+const live = $("liveToast");
+let timer = null;
+function startLife() {
+  clearTimeout(timer);
+  const bar = live.querySelector(".life");
+  if (!bar) return;
+  bar.style.transition = "none"; bar.style.width = "100%";
+  if (!S.dur || live.classList.contains("setting")) { bar.style.display = S.dur ? "" : "none"; return; }
+  bar.style.display = "";
+  bar.offsetWidth;
+  bar.style.transition = `width ${S.dur}s linear`; bar.style.width = "0%";
+  timer = setTimeout(() => closeLive(`${S.dur === 60 ? "1분" : S.dur + "초"}이 지나 알림창이 저절로 닫혔습니다.`), S.dur * 1000);
+}
+function closeLive(msg) {
+  clearTimeout(timer);
+  live.classList.add("gone");
+  $("liveMsg").textContent = msg + " ‘알림 다시 띄우기’로 다시 열 수 있습니다.";
+  $("liveMsg").classList.add("show");
+}
+function showLive() {
+  const [a, p, n] = counts();
+  $("liveMsg").classList.remove("show");
+  if (!S.zero && !a && !p && !n) { live.classList.add("gone"); clearTimeout(timer);
+    $("liveMsg").textContent = "‘0건 알림’이 꺼져 있어서 결재가 없을 때는 알림창을 띄우지 않습니다."; $("liveMsg").classList.add("show"); return; }
+  shownAt = now().hm;
+  live.classList.remove("gone", "setting");
+  live.style.animation = "none"; live.offsetHeight; live.style.animation = "";
+  paintAll(); startLife();
+}
+function paintAll() {
+  const keepLive = live.classList.contains("setting");
+  paint(live, S.skin); live.classList.toggle("setting", keepLive);
+  document.querySelectorAll("main .toast").forEach(el => { const o = el.classList.contains("setting"); paint(el, el.dataset.skin); el.classList.toggle("setting", o); });
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("picked", c.dataset.card === S.skin));
+  $("liveStage").classList.toggle("top", S.pos === "tr");
+  $("trayIco").title = `결재 건수 알림 (${S.minutes}분)`;
+  document.querySelectorAll(".clock").forEach(c => c.textContent = now().hm);
+}
+
+// ----- 클릭 처리 (모든 토스트 공통) -----
+document.addEventListener("click", e => {
+  const toast = e.target.closest(".toast"); if (!toast) return;
+  const isLive = toast === live;
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "gear" || act === "back") {
+    toast.classList.toggle("setting", act === "gear" ? undefined : false);
+    if (isLive) startLife();
+    return;
+  }
+  if (act === "x") {
+    if (isLive) closeLive("× 로 알림창을 닫았습니다.");
+    else { toast.classList.add("gone"); setTimeout(() => toast.classList.remove("gone", "setting"), 800); }
+    return;
+  }
+  const sw = e.target.closest("[data-skin]"); if (sw && sw !== toast) { S.skin = sw.dataset.skin; paintAll(); return; }
+  const op = e.target.closest(".opt");
+  if (op) { const k = op.dataset.k, v = op.dataset.v; S[k] = k === "pos" ? v : +v; paintAll(); if (k === "dur" && isLive) startLife(); return; }
+  const tg = e.target.closest(".tg");
+  if (tg) { S[tg.dataset.t] = !S[tg.dataset.t]; paintAll(); return; }
+});
+
+["a", "p", "n"].forEach(k => $(k).addEventListener("input", paintAll));
+$("zero").onclick = () => { $("a").value = $("p").value = $("n").value = 0; paintAll(); };
+$("again").onclick = showLive;
+$("openAll").onclick = () => {
+  const els = document.querySelectorAll("main .toast"); const open = ![...els].every(t => t.classList.contains("setting"));
+  els.forEach(t => t.classList.toggle("setting", open));
+  $("openAll").textContent = open ? "모든 스킨 설정 화면 접기" : "모든 스킨 설정 화면 펼치기";
+};
+const pair = (on, off, cls, add) => { $(on).onclick = () => { document.body.classList.toggle(cls, add); $(on).classList.add("on"); $(off).classList.remove("on"); }; };
+pair("z1", "z2", "zoom", false); pair("z2", "z1", "zoom", true);
+$("h1").onclick = () => { S.nh = true; $("h1").classList.add("on"); $("h2").classList.remove("on"); document.body.classList.remove("oldhd"); paintAll(); };
+$("h2").onclick = () => { S.nh = false; $("h2").classList.add("on"); $("h1").classList.remove("on"); document.body.classList.add("oldhd"); paintAll(); };
+pair("dDark", "dLight", "lightdesk", false); pair("dLight", "dDark", "lightdesk", true);
+if (location.hash.startsWith("#shot")) {
+  document.body.classList.add("shot");
+  if (location.hash === "#shot-old") $("h2").onclick();
+  if (location.hash === "#shot-set") document.body.style.setProperty("--shoth", "332px"), document.querySelectorAll("main .toast").forEach(t => t.classList.add("setting"));
+}
+showLive();
+
+</script>
+</body>
+</html>

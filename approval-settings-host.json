@@ -1,0 +1,9 @@
+{
+  "name": "com.edunotice.approvalsettings",
+  "description": "결재 건수 알림 주기",
+  "path": "C:\\edunotice\\approval-settings-host.exe",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://dkdlpejfiooffmfmdpfnikhlklkllngd/"
+  ]
+}
